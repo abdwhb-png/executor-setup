@@ -9,7 +9,7 @@ services:
     environment:
       BETTER_AUTH_URL: http://localhost:4400
       DO_NOT_TRACK: "1"
-      EXECUTOR_URL_ALLOW_HTTP_ORIGINS: '["http://youtube-transcript:8000","http://hugeicons:8000"]'
+      EXECUTOR_URL_ALLOW_HTTP_ORIGINS: '["http://youtube-transcript:8000","http://hugeicons:8000","http://browse:8000"]'
       EXECUTOR_APPS_ALLOW_PRIVATE_FETCH: "true"
     volumes:
       - data:/app/data
@@ -83,6 +83,59 @@ services:
         max-size: "10m"
         max-file: "3"
 
+  browse:
+    build:
+      context: ./browse
+    image: executor-local-browse:0.1.5
+    restart: unless-stopped
+    init: true
+    user: "1001:1001"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      HOME: /home/browse
+      PATH: /home/browse/.local/bin:/usr/local/bin:/usr/bin:/bin
+      XDG_CONFIG_HOME: /home/browse/.config
+      XDG_DATA_HOME: /home/browse/.local/share
+      XDG_STATE_HOME: /home/browse/.local/state
+      XDG_CACHE_HOME: /tmp/browse-cache
+      OPENCODE_BROWSER_PORT: "19988"
+    volumes:
+      - browse-config:/home/browse/.config/browse
+      - browse-data:/home/browse/.local/share/browse
+      - browse-state:/home/browse/.local/state/browse
+    ports:
+      - "127.0.0.1:19988:19988"
+    command:
+      - /bin/sh
+      - -c
+      - |
+        set -eu
+        browse set hostname 0.0.0.0
+        exec supergateway --stdio "browse mcp" --outputTransport streamableHttp --port 8000 --streamableHttpPath /mcp --healthEndpoint /health
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8000/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
 volumes:
   data:
     name: executor-local-data
+  browse-config:
+    name: executor-local-browse-config
+  browse-data:
+    name: executor-local-browse-data
+  browse-state:
+    name: executor-local-browse-state

@@ -78,6 +78,16 @@ Pour recréer l'intégration après une restauration qui ne contient pas l'appli
 
 Vérification réalisée : liste des cinq outils via Executor, appel réel `search_icons` avec la recherche `home`, puis absence de processus serveur enfant après la réponse. L'audit npm de cette installation ne signale aucune vulnérabilité connue. La passerelle consommait environ 66 Mio au repos lors de cette vérification. Cette mesure n'inclut pas le processus Executor déjà existant.
 
+## Browse
+
+Le service Compose `browse` regroupe le relay browse 0.1.5, le serveur MCP stdio `browse mcp` et `supergateway@4.1.0` dans un seul conteneur, sur le même modèle que Hugeicons. Executor l'atteint par `http://browse:8000/mcp` sur le réseau Docker du projet ; cette origine est ajoutée à `EXECUTOR_URL_ALLOW_HTTP_ORIGINS`. L'application MCP `Browse` a été importée via `apps.importCustom`. Aucun agent n'a de configuration MCP locale pour browse : les outils sont `tools.browse.status`, `tools.browse.tabs` et `tools.browse.execute`.
+
+Le pont est stateless : aucun processus enfant au repos, mémoire libérée après chaque appel. Le relay écoute sur `0.0.0.0:19988` dans le conteneur (`browse set hostname 0.0.0.0`) et le port n'est publié que sur `127.0.0.1:19988` de l'hôte WSL. `OPENCODE_BROWSER_PORT` l'épingle pour éviter les ports de repli. Les répertoires XDG sont des volumes nommés : le token, le hostname et les appairages survivent aux redémarrages. L'image est construite depuis `browse/Dockerfile`, avec l'image Node figée par empreinte, `@opencode/browse@0.1.5` et `supergateway@4.1.0` installés à des versions exactes.
+
+Appairage : installer l'extension Chrome une fois par profil, puis exécuter `docker compose exec browse browse pair`, saisir `localhost:19988` comme adresse du relay et le code affiché dans les options de l'extension. `browse pair --list` et `browse pair --revoke <cible>` gèrent les profils. browse ne chiffre pas cette liaison : rester sur localhost ou Tailscale. Si le binaire hôte `~/.local/bin/browse` est encore installé, l'arrêter avant de démarrer le conteneur pour libérer le port 19988.
+
+Vérification réalisée le 29 novembre 2026 : conteneur `healthy`, `/health` répond 200 via le réseau Compose, `apps.importCustom` a créé l'application. `tools.browse.status` appelé depuis Executor confirme `connected: true`, un navigateur `chrome-192-168-48-1` appairé en version 0.1.5 avec un protocole compatible, et `tools.browse.tabs` répond sans onglet ouvert.
+
 ## Mise à jour du 29 novembre 2026
 
 Executor est passé de `2.0.0-beta.24` à `2.0.0-beta.79`, image figée par `sha256:a985a591b8e29997a23b37136bcafa12b36ce3ebee5a012778e7e727864d19eb`. Avant la mise à jour, le volume complet a été sauvegardé à froid dans `/home/abdwhb/engineering/backups/executor/20261129-beta24-before-beta79/`, avec le Compose précédent et un contrôle SHA-256. Le contenu de l’archive a été relu ; une restauration complète n’a pas été testée. Pour revenir en arrière, restaurer cette sauvegarde dans un volume distinct avec l’ancien Compose ; ne pas lancer l’ancienne image sur la base migrée.
