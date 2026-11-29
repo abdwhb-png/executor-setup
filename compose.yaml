@@ -1,0 +1,88 @@
+name: executor-local
+
+services:
+  executor:
+    image: ghcr.io/usefulsoftwareco/executor-selfhost:2.0.0-beta.79@sha256:a985a591b8e29997a23b37136bcafa12b36ce3ebee5a012778e7e727864d19eb
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:4400:4400"
+    environment:
+      BETTER_AUTH_URL: http://localhost:4400
+      DO_NOT_TRACK: "1"
+      EXECUTOR_URL_ALLOW_HTTP_ORIGINS: '["http://youtube-transcript:8000","http://hugeicons:8000"]'
+      EXECUTOR_APPS_ALLOW_PRIVATE_FETCH: "true"
+    volumes:
+      - data:/app/data
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  youtube-transcript:
+    image: mcp/youtube-transcript@sha256:90eefb4847542a7d52cbe32a43d74883c4bd1d4b6a8a9f0711670f4e7ead23bd
+    restart: unless-stopped
+    user: "65534:65534"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    entrypoint: ["python", "-c"]
+    command:
+      - |
+        from mcp_youtube_transcript import server
+        mcp = server()
+        mcp.settings.host = "0.0.0.0"
+        mcp.settings.port = 8000
+        mcp.settings.stateless_http = True
+        mcp.settings.json_response = True
+        mcp.settings.transport_security.allowed_hosts = ["youtube-transcript:8000", "localhost:8000"]
+        mcp.run(transport="streamable-http")
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  hugeicons:
+    image: node:24-alpine@sha256:44fce696f38ba8c987c4db89954051000bbd05ffd8d8659ba15ed4a8602e937f
+    restart: unless-stopped
+    init: true
+    user: "65534:65534"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - ./node_modules:/opt/hugeicons/node_modules:ro
+    entrypoint: ["node", "/opt/hugeicons/node_modules/supergateway/dist/index.js"]
+    command:
+      - --stdio
+      - node /opt/hugeicons/node_modules/@hugeicons/mcp-server/build/index.js
+      - --outputTransport
+      - streamableHttp
+      - --port
+      - "8000"
+      - --healthEndpoint
+      - /health
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8000/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  data:
+    name: executor-local-data
