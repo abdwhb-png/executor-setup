@@ -1,0 +1,5 @@
+**
+!Dockerfile
+!gateway/
+!gateway/package.json
+!gateway/package-lock.json

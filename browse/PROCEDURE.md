@@ -14,6 +14,8 @@ docker compose ps browse
 
 If a host browse binary still holds port 19988, stop it before starting the container.
 
+The build installs Supergateway from `gateway/package-lock.json` before fetching Browse. When updating Browse, update `BROWSE_VERSION` and both npm tarball integrities in the Dockerfile, then update the image tag in `compose.yaml`. The amd64 build uses the baseline binary so the image also runs on CPUs without AVX2. Socket Firewall guards npm downloads and stays in the build stage.
+
 ## Pair a browser
 
 ```sh
