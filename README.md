@@ -1,6 +1,6 @@
 # Executor local
 
-Installation indépendante dans Docker, accessible uniquement sur le port local 4400. L'image officielle Executor 2.0.0-beta.79 est figée par son empreinte SHA-256. Les statistiques anonymes sont désactivées.
+Installation indépendante dans Docker. Compose publie Executor sur `127.0.0.1:4400` et un accès privé via Tailscale Serve est possible. L'image officielle Executor 2.0.0-beta.79 est figée par son empreinte SHA-256. Les statistiques anonymes sont désactivées.
 
 ## Accès et première configuration
 
@@ -12,7 +12,7 @@ L'endpoint MCP est http://localhost:4400/mcp. Les connexions aux agents se confi
 
 L'application `youtube-transcript` est importée dans l'organisation `executor`. Elle utilise `http://youtube-transcript:8000/mcp` sur le réseau Docker de ce projet. Le conteneur YouTube ne publie aucun port sur l'hôte et ne demande aucune clé API. Il réutilise le serveur `jkawamoto/mcp-youtube-transcript` de l'image du catalogue Docker MCP, figée par son empreinte. Le lancement Python configure uniquement le transport HTTP du serveur existant.
 
-Les outils disponibles sont `get_transcript`, `get_timed_transcript`, `get_available_languages` et `get_video_info`. Les appels se font par l'endpoint authentifié d'Executor. Les anciens réglages MCP des projets et des agents n'ont pas été modifiés.
+Les outils disponibles sont `get_transcript`, `get_timed_transcript`, `get_available_languages` et `get_video_info`. Les appels se font par l'endpoint authentifié d'Executor.
 
 Deux réglages ont été autorisés pour cette connexion : `EXECUTOR_URL_ALLOW_HTTP_ORIGINS` autorise l'origine exacte du conteneur et `EXECUTOR_APPS_ALLOW_PRIVATE_FETCH=true` permet aux applications d'atteindre le réseau privé. Ce second réglage concerne toutes les applications de cette instance. Tenir compte de cet accès lors de l'ajout d'autres applications. Aucun tunnel public n'est configuré.
 
@@ -29,7 +29,7 @@ docker compose stop
 docker compose start
 ```
 
-Le conteneur redémarre avec Docker sauf s'il a été arrêté explicitement. La disponibilité après un redémarrage complet de Windows ou WSL dépend aussi du démarrage de Docker. Aucun tunnel ni accès public n'est configuré.
+Le conteneur redémarre avec Docker sauf s'il a été arrêté explicitement. La disponibilité après un redémarrage complet de Windows ou WSL dépend aussi du démarrage de Docker. Compose publie uniquement sur l’interface locale.
 
 ## Données et mises à jour
 
@@ -53,7 +53,7 @@ Le téléchargement de l'image a réussi avec une configuration Docker temporair
 
 Executor a été mis à jour de `2.0.0-beta.15` vers `2.0.0-beta.24`, après vérification de la version dans les publications officielles et de l'empreinte dans GHCR. La nouvelle image est figée sur `sha256:39d8ce360adf86df46e953f43551dad4440d04d7246d30fc7b0d6f3f5cfed3f7`. Seule la référence d'image du service Executor a changé dans Compose.
 
-Avant le premier démarrage de la nouvelle version, Executor a été arrêté et son volume complet a été sauvegardé dans `/home/abdwhb/engineering/backups/executor/20261017T155241Z-beta15-before-beta24/executor-local-data.tar.gz`. Le dossier contient aussi l'ancien Compose, l'ancien README et un manifeste de contrôle. L'archive a été relue avec succès et contient les deux clés. Ce dossier est privé et l'archive est en mode `0600` : elle contient des données et des secrets à protéger.
+Avant le premier démarrage de la nouvelle version, Executor a été arrêté et son volume complet a été sauvegardé dans un répertoire de sauvegarde privé. Le dossier contient aussi l'ancien Compose, l'ancien README et un manifeste de contrôle. L'archive a été relue avec succès et contient les deux clés. Ce dossier est privé et l'archive est en mode `0600` : elle contient des données et des secrets à protéger.
 
 Le conteneur utilise toujours `executor-local-data` sur `/app/data`, le port reste lié à `127.0.0.1:4400` et les deux clés sont identiques à celles de la sauvegarde. Le conteneur est `healthy`, `/health` retourne `{"status":"ok"}` depuis WSL et Windows, l'interface de connexion répond et MCP refuse toujours une initialisation sans authentification avec HTTP 401. Le journal initial ne contient aucune ligne d'erreur. Le conteneur YouTube n'a pas été recréé.
 
@@ -64,12 +64,11 @@ Les connexions OAuth et les appels aux outils des apps n'ont pas été retestés
 
 L'application `hugeicons` utilise le serveur officiel `@hugeicons/mcp-server@0.2.2` à travers `supergateway@4.1.0`. Le service Compose `hugeicons` expose `http://hugeicons:8000/mcp` uniquement sur le réseau Docker du projet, sans port publié sur l'hôte. Executor autorise cette origine HTTP précise. Le conteneur est non privilégié, sans capacités Linux, avec un système de fichiers en lecture seule. Le runtime Node est figé par empreinte dans `compose.yaml`.
 
-Le transport HTTP fonctionne sans session persistante. Chaque requête démarre un serveur Hugeicons, puis le termine après la réponse. Le processus de passerelle reste partagé. Les agents accèdent aux cinq outils avec le namespace `tools.hugeicons` dans Executor. Les anciennes déclarations directes de Hugeicons ont été retirées des configurations Codex du workbench et de Falla Cash. L'entrée globale YouTube a également été retirée, puisque l'application `youtube-transcript` existe déjà dans Executor. Les sessions Codex déjà ouvertes doivent être relancées pour abandonner leurs anciens serveurs locaux.
+Le transport HTTP fonctionne sans session persistante. Chaque requête démarre un serveur Hugeicons, puis le termine après la réponse. Le processus de passerelle reste partagé. Les agents accèdent aux cinq outils avec le namespace `tools.hugeicons` dans Executor.
 
-Les dépendances sont installées sur l'hôte et montées en lecture seule dans le conteneur. `package.json` et `package-lock.json` figent les versions. Les overrides du SDK MCP et du client corrigent l'avis GHSA-6qxp-vccf-f47h. L'override UUID d'Agnost corrige GHSA-w5hq-g745-h8pq. `.npmrc` impose sept jours d'ancienneté, désactive les scripts d'installation et interdit les dépendances Git. Socket Firewall reste obligatoire lors d'une restauration :
+Les dépendances sont installées sur l'hôte et montées en lecture seule dans le conteneur. `package.json` et `package-lock.json` figent les versions. Les overrides du SDK MCP et du client corrigent l'avis GHSA-6qxp-vccf-f47h. L'override UUID d'Agnost corrige GHSA-w5hq-g745-h8pq. `.npmrc` impose sept jours d'ancienneté, désactive les scripts d'installation et interdit les dépendances Git. Depuis la racine du dépôt, utilise Socket Firewall lors d'une restauration :
 
 ```sh
-cd /home/abdwhb/engineering/shared-services/executor
 sfw npm ci --ignore-scripts --min-release-age=7 --allow-git=none
 docker compose up -d hugeicons
 ```
@@ -86,20 +85,24 @@ Le pont est stateless : aucun processus enfant au repos, mémoire libérée apr�
 
 Appairage : installer l'extension Chrome une fois par profil, puis exécuter `docker compose exec browse browse pair`, saisir `localhost:19988` comme adresse du relay et le code affiché dans les options de l'extension. `browse pair --list` et `browse pair --revoke <cible>` gèrent les profils. browse ne chiffre pas cette liaison : rester sur localhost ou Tailscale. Si le binaire hôte `~/.local/bin/browse` est encore installé, l'arrêter avant de démarrer le conteneur pour libérer le port 19988.
 
-Vérification réalisée le 29 novembre 2026 : conteneur `healthy`, `/health` répond 200 via le réseau Compose, `apps.importCustom` a créé l'application. `tools.browse.status` appelé depuis Executor confirme `connected: true`, un navigateur `chrome-192-168-48-1` appairé en version 0.1.5 avec un protocole compatible, et `tools.browse.tabs` répond sans onglet ouvert.
+Vérification réalisée le 29 novembre 2026 : conteneur `healthy`, `/health` répond 200 via le réseau Compose, `apps.importCustom` a créé l'application. `tools.browse.status` appelé depuis Executor confirme `connected: true`, un navigateur appairé en version 0.1.5 avec un protocole compatible, et `tools.browse.tabs` répond sans onglet ouvert.
 
 ## Mise à jour du 29 novembre 2026
 
-Executor est passé de `2.0.0-beta.24` à `2.0.0-beta.79`, image figée par `sha256:a985a591b8e29997a23b37136bcafa12b36ce3ebee5a012778e7e727864d19eb`. Avant la mise à jour, le volume complet a été sauvegardé à froid dans `/home/abdwhb/engineering/backups/executor/20261129-beta24-before-beta79/`, avec le Compose précédent et un contrôle SHA-256. Le contenu de l’archive a été relu ; une restauration complète n’a pas été testée. Pour revenir en arrière, restaurer cette sauvegarde dans un volume distinct avec l’ancien Compose ; ne pas lancer l’ancienne image sur la base migrée.
+Executor est passé de `2.0.0-beta.24` à `2.0.0-beta.79`, image figée par `sha256:a985a591b8e29997a23b37136bcafa12b36ce3ebee5a012778e7e727864d19eb`. Avant la mise à jour, le volume complet a été sauvegardé à froid dans un répertoire de sauvegarde privé, avec le Compose précédent et un contrôle SHA-256. Le contenu de l’archive a été relu ; une restauration complète n’a pas été testée. Pour revenir en arrière, restaurer cette sauvegarde dans un volume distinct avec l’ancien Compose ; ne pas lancer l’ancienne image sur la base migrée.
 
-Après mise à jour, le conteneur est healthy, `/health` répond et un appel Linear en lecture liste l’équipe Ownertek. L’approbation automatique et la connexion Antigravity n’ont pas été testées. Les comptes Cloudflare API et OpenRouter MCP demandent toujours une reconnexion OAuth.
+Après la mise à jour, le conteneur était en état `healthy`, `/health` répondait et un appel Linear en lecture a réussi. Vérifie les connexions OAuth de ton instance avant de reprendre les appels qui en dépendent.
 
-## Accès Tailscale
+## Accès privé via Tailscale
 
-L’instance conserve `BETTER_AUTH_URL=http://localhost:4400` pour les clients locaux. Tailscale Serve sur Windows n’offre qu’une seule porte d’entrée distante : le port HTTPS 443 de `k-feine.tail57a1c0.ts.net`. Le chemin `/executor` pointe vers `http://127.0.0.1:4400`, soit `https://k-feine.tail57a1c0.ts.net/executor/mcp`. Tailscale retire le préfixe `/executor` avant de transmettre la requête à Executor. Les autres chemins du port 443 restent affectés à cliproxy (`/` et `/cliproxy`) ; les ports 8443, 8504 et 9443 exposent d’autres services distincts.
+Conserve `BETTER_AUTH_URL=http://localhost:4400` pour les clients locaux. Si Tailscale Serve tourne sur le même hôte, associe le chemin `/executor` à Executor sur un port HTTPS dédié. L’exemple utilise le port `4443`.
 
-Il n’existe plus de route sur le port 4443. Les politiques Tailscale (ACL ou grants) filtrent par adresse IP et par port, pas par chemin HTTP : aucune règle d’appareils ne peut donc être attachée à `/executor` tant qu’il partage le port 443 avec cliproxy. Tout appareil autorisé à joindre ce port peut tenter une connexion ; l’accès à Executor reste protégé par le jeton Bearer. Pour une règle vraiment dédiée, il faudrait créer un Service Tailscale avec son propre nom et le cibler dans une grant (`dst: svc:...`).
+```sh
+tailscale serve --bg --https=4443 --set-path=/executor http://127.0.0.1:4400
+```
 
-Pour le VPS, un jeton personnel Executor distinct est stocké en mode 0600 dans `~/.config/executor/dev-vps1-mcp-token` sur `dev-vps1`. Utiliser ce jeton comme Bearer dans le client MCP, sans l’écrire dans les journaux ou le dépôt. Aucun client MCP du VPS n’a été configuré automatiquement. L’URL simple accepte automatiquement les demandes d’approbation d’apps ; utiliser `?elicitation_mode=model`, `native` ou `browser` si le client doit gérer les approbations. Les jetons personnels ne réalisent pas le parcours de connexion OAuth du navigateur.
+Remplace le nom d’hôte dans l’URL MCP `https://<hote>.<tailnet>.ts.net:4443/executor/mcp` par celui affiché par Serve. Pour limiter l’accès, configure un grant sur `tcp:4443` vers l’hôte Serve avec les appareils autorisés comme sources. Vérifie qu’aucun grant plus large n’autorise aussi ce port. Le grant couvre tout le port.
 
-Vérification : initialisation MCP authentifiée depuis `dev-vps1` avec le jeton conservé sur le VPS, et appel Linear en lecture via le client local. `/executor/health` répond `{"status":"ok"}`, `/executor/mcp` refuse une initialisation sans authentification (HTTP 401) et l’initialisation depuis `dev-vps1` avec son jeton retourne HTTP 200 après la fermeture du port 4443. Celui-ci n’écoute plus. Le téléphone et les appareils refusés n’ont pas été testés en direct. Pour retirer la route : `tailscale serve --set-path /executor off` sur Windows.
+Utilise un jeton personnel comme Bearer dans le client MCP et conserve-le dans un stockage privé sur la machine cliente. L’URL simple accepte automatiquement les demandes d’approbation d’apps. Utilise `?elicitation_mode=model`, `native` ou `browser` si le client doit gérer les approbations. Les jetons personnels sont destinés au client MCP. La connexion OAuth du navigateur suit son propre parcours.
+
+Depuis un appareil autorisé, vérifie que `/executor/health` répond avec HTTP 200, qu’une initialisation MCP anonyme reçoit HTTP 401 et qu’avec un jeton `initialize` puis `tools/list` réussissent. Vérifie la règle réseau avec un appareil exclu si possible. Pour retirer cette route, exécute `tailscale serve --https=4443 --set-path=/executor off`.

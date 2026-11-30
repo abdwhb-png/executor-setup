@@ -4,8 +4,9 @@ The browse relay, the `browse mcp` stdio server, and `supergateway` run in one c
 
 ## Build and start
 
+Run the Docker Compose commands in this procedure from the repository root, where `compose.yaml` is located.
+
 ```sh
-cd /home/abdwhb/engineering/shared-services/executor
 docker compose build browse
 docker compose up -d browse
 docker compose ps browse
