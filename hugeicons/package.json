@@ -1,0 +1,8 @@
+{
+  "name": "executor-hugeicons",
+  "private": true,
+  "dependencies": {
+    "@hugeicons/mcp-server": "0.2.2",
+    "supergateway": "*"
+  }
+}

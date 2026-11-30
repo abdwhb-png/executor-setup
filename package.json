@@ -1,12 +1,13 @@
 {
-  "dependencies": {
-    "@hugeicons/mcp-server": "0.2.2",
-    "supergateway": "4.1.0"
-  },
   "name": "executor-mcp-services",
   "version": "1.0.0",
   "private": true,
+  "workspaces": [
+    "browse",
+    "hugeicons"
+  ],
   "overrides": {
+    "supergateway": "4.1.0",
     "@modelcontextprotocol/sdk": "1.32.1",
     "@modelcontextprotocol/client": "2.2.0",
     "agnost": {

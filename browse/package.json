@@ -1,0 +1,7 @@
+{
+  "name": "executor-browse",
+  "private": true,
+  "dependencies": {
+    "supergateway": "*"
+  }
+}

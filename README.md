@@ -23,6 +23,7 @@ Source amont de l'image : https://github.com/jkawamoto/mcp-youtube-transcript/tr
 Exécuter ces commandes depuis ce dossier :
 
 ```sh
+docker compose build browse hugeicons
 docker compose up -d --pull never
 docker compose ps
 docker compose stop
@@ -60,17 +61,23 @@ Le conteneur utilise toujours `executor-local-data` sur `/app/data`, le port res
 Les connexions OAuth et les appels aux outils des apps n'ont pas été retestés après cette mise à jour. La migration entre ces versions inclut des changements dans le modèle de comptes et la suppression des profils. Pour revenir à l'ancienne version, restaurer la sauvegarde complète d'avant mise à jour dans un volume distinct et utiliser l'ancien Compose en adaptant son nom de volume. Ne pas simplement démarrer l'ancienne image sur la base déjà migrée.
 
 
+## Dépendances des services MCP Node
+
+Browse et Hugeicons déclarent leurs dépendances dans leurs workspaces npm. Le `package.json` racine fixe la version commune de Supergateway et les overrides de sécurité, et `package-lock.json` verrouille la résolution. Le Dockerfile installe les dépendances du workspace ciblé avec Socket Firewall. Le fichier `.npmrc` impose sept jours d’ancienneté, désactive les scripts d’installation et interdit les dépendances Git.
+
+Pour ajouter un MCP Node, déclare ses dépendances dans son workspace et régénère le lockfile racine avec `sfw npm install --package-lock-only`. Ajoute une cible Docker pour ce service en réutilisant l’étape `workspace-dependencies`. Ajoute Supergateway aux dépendances du workspace si le serveur doit être exposé en HTTP à partir de stdio.
+
 ## Hugeicons
 
-L'application `hugeicons` utilise le serveur officiel `@hugeicons/mcp-server@0.2.2` à travers `supergateway@4.1.0`. Le service Compose `hugeicons` expose `http://hugeicons:8000/mcp` uniquement sur le réseau Docker du projet, sans port publié sur l'hôte. Executor autorise cette origine HTTP précise. Le conteneur est non privilégié, sans capacités Linux, avec un système de fichiers en lecture seule. Le runtime Node est figé par empreinte dans `compose.yaml`.
+L'application `hugeicons` utilise le serveur officiel `@hugeicons/mcp-server@0.2.2` à travers Supergateway. Le service Compose `hugeicons` expose `http://hugeicons:8000/mcp` uniquement sur le réseau Docker du projet, sans port publié sur l'hôte. Executor autorise cette origine HTTP précise. Le conteneur est non privilégié, sans capacités Linux, avec un système de fichiers en lecture seule. Le runtime Node est figé par empreinte dans le Dockerfile.
 
 Le transport HTTP fonctionne sans session persistante. Chaque requête démarre un serveur Hugeicons, puis le termine après la réponse. Le processus de passerelle reste partagé. Les agents accèdent aux cinq outils avec le namespace `tools.hugeicons` dans Executor.
 
-Les dépendances sont installées sur l'hôte et montées en lecture seule dans le conteneur. `package.json` et `package-lock.json` figent les versions. Les overrides du SDK MCP et du client corrigent l'avis GHSA-6qxp-vccf-f47h. L'override UUID d'Agnost corrige GHSA-w5hq-g745-h8pq. `.npmrc` impose sept jours d'ancienneté, désactive les scripts d'installation et interdit les dépendances Git. Depuis la racine du dépôt, utilise Socket Firewall lors d'une restauration :
+L’image embarque les dépendances de Hugeicons. Construis-la depuis la racine du dépôt lors d’une installation ou d’une restauration.
 
 ```sh
-sfw npm ci --ignore-scripts --min-release-age=7 --allow-git=none
-docker compose up -d hugeicons
+docker compose build hugeicons
+docker compose up -d --no-deps hugeicons
 ```
 
 Pour recréer l'intégration après une restauration qui ne contient pas l'application, importer une application MCP nommée `Hugeicons` avec l'URL `http://hugeicons:8000/mcp` dans l'organisation `executor`, via l'interface ou l'outil de gestion `apps.importCustom`. Ne pas l'importer à nouveau si elle existe déjà. L'authentification OAuth des clients vers Executor reste obligatoire.
@@ -81,7 +88,7 @@ Vérification réalisée : liste des cinq outils via Executor, appel réel `sear
 
 Le service Compose `browse` regroupe le relay browse 0.1.5, le serveur MCP stdio `browse mcp` et `supergateway@4.1.0` dans un seul conteneur, sur le même modèle que Hugeicons. Executor l'atteint par `http://browse:8000/mcp` sur le réseau Docker du projet ; cette origine est ajoutée à `EXECUTOR_URL_ALLOW_HTTP_ORIGINS`. L'application MCP `Browse` a été importée via `apps.importCustom`. Aucun agent n'a de configuration MCP locale pour browse : les outils sont `tools.browse.status`, `tools.browse.tabs` et `tools.browse.execute`.
 
-Le pont est stateless : aucun processus enfant au repos, mémoire libérée après chaque appel. Le relay écoute sur `0.0.0.0:19988` dans le conteneur (`browse set hostname 0.0.0.0`) et le port n'est publié que sur `127.0.0.1:19988` de l'hôte WSL. `OPENCODE_BROWSER_PORT` l'épingle pour éviter les ports de repli. Les répertoires XDG sont des volumes nommés : le token, le hostname et les appairages survivent aux redémarrages. L'image est construite depuis `browse/Dockerfile`, avec l'image Node figée par empreinte, `@opencode/browse@0.1.5` et `supergateway@4.1.0` installés à des versions exactes.
+Le pont fonctionne sans session persistante. Le relay écoute sur `0.0.0.0:19988` dans le conteneur (`browse set hostname 0.0.0.0`) et le port est publié sur `127.0.0.1:19988` de l’hôte. `OPENCODE_BROWSER_PORT` évite les ports de repli. Les répertoires XDG sont des volumes nommés qui conservent la configuration et les appairages. La cible Docker `browse` utilise le workspace Browse et installe le binaire Browse vérifié dans une étape distincte.
 
 Appairage : installer l'extension Chrome une fois par profil, puis exécuter `docker compose exec browse browse pair`, saisir `localhost:19988` comme adresse du relay et le code affiché dans les options de l'extension. `browse pair --list` et `browse pair --revoke <cible>` gèrent les profils. browse ne chiffre pas cette liaison : rester sur localhost ou Tailscale. Si le binaire hôte `~/.local/bin/browse` est encore installé, l'arrêter avant de démarrer le conteneur pour libérer le port 19988.
 

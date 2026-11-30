@@ -1,0 +1,9 @@
+**
+!Dockerfile
+!.npmrc
+!package.json
+!package-lock.json
+!browse/
+!browse/package.json
+!hugeicons/
+!hugeicons/package.json

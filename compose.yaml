@@ -48,7 +48,12 @@ services:
         max-file: "3"
 
   hugeicons:
-    image: node:24-alpine@sha256:44fce696f38ba8c987c4db89954051000bbd05ffd8d8659ba15ed4a8602e937f
+    build:
+      context: .
+      target: hugeicons
+      args:
+        MCP_WORKSPACE: hugeicons
+    image: executor-local-hugeicons:0.2.2
     restart: unless-stopped
     init: true
     user: "65534:65534"
@@ -59,12 +64,10 @@ services:
       - ALL
     security_opt:
       - no-new-privileges:true
-    volumes:
-      - ./node_modules:/opt/hugeicons/node_modules:ro
-    entrypoint: ["node", "/opt/hugeicons/node_modules/supergateway/dist/index.js"]
+    entrypoint: ["node", "/opt/mcp/node_modules/supergateway/dist/index.js"]
     command:
       - --stdio
-      - node /opt/hugeicons/node_modules/@hugeicons/mcp-server/build/index.js
+      - node /opt/mcp/node_modules/@hugeicons/mcp-server/build/index.js
       - --outputTransport
       - streamableHttp
       - --port
@@ -85,7 +88,10 @@ services:
 
   browse:
     build:
-      context: ./browse
+      context: .
+      target: browse
+      args:
+        MCP_WORKSPACE: browse
     image: executor-local-browse:0.1.5
     restart: unless-stopped
     init: true
@@ -99,7 +105,6 @@ services:
       - no-new-privileges:true
     environment:
       HOME: /home/browse
-      PATH: /home/browse/.local/bin:/usr/local/bin:/usr/bin:/bin
       XDG_CONFIG_HOME: /home/browse/.config
       XDG_DATA_HOME: /home/browse/.local/share
       XDG_STATE_HOME: /home/browse/.local/state
