@@ -2,7 +2,7 @@ name: executor-local
 
 services:
   executor:
-    image: ghcr.io/usefulsoftwareco/executor-selfhost:2.0.0-beta.79@sha256:a985a591b8e29997a23b37136bcafa12b36ce3ebee5a012778e7e727864d19eb
+    image: ghcr.io/usefulsoftwareco/executor-selfhost:2.0.0-beta.94@sha256:65331ddb213b3fffd837bbdff9ccd079bcef4c8176819f12656ab76bd0638b7e
     restart: unless-stopped
     ports:
       - "127.0.0.1:4400:4400"
@@ -92,7 +92,7 @@ services:
       target: browse
       args:
         MCP_WORKSPACE: browse
-    image: executor-local-browse:0.1.5
+    image: executor-local-browse:0.4.0
     restart: unless-stopped
     init: true
     user: "1001:1001"
@@ -122,7 +122,7 @@ services:
       - |
         set -eu
         browse set hostname 0.0.0.0
-        exec supergateway --stdio "browse mcp" --outputTransport streamableHttp --port 8000 --streamableHttpPath /mcp --healthEndpoint /health
+        exec supergateway --stdio "browse mcp --tools execute" --outputTransport streamableHttp --port 8000 --streamableHttpPath /mcp --healthEndpoint /health
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8000/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
       interval: 30s

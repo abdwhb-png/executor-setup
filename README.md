@@ -1,6 +1,6 @@
 # Executor local
 
-Installation indépendante dans Docker. Compose publie Executor sur `127.0.0.1:4400` et un accès privé via Tailscale Serve est possible. L'image officielle Executor 2.0.0-beta.79 est figée par son empreinte SHA-256. Les statistiques anonymes sont désactivées.
+Installation indépendante dans Docker. Compose publie Executor sur `127.0.0.1:4400` et un accès privé via Tailscale Serve est possible. L'image officielle Executor 2.0.0-beta.94 est figée par son empreinte SHA-256. Les statistiques anonymes sont désactivées.
 
 ## Accès et première configuration
 
@@ -86,19 +86,39 @@ Vérification réalisée : liste des cinq outils via Executor, appel réel `sear
 
 ## Browse
 
-Le service Compose `browse` regroupe le relay browse 0.1.5, le serveur MCP stdio `browse mcp` et `supergateway@4.1.0` dans un seul conteneur, sur le même modèle que Hugeicons. Executor l'atteint par `http://browse:8000/mcp` sur le réseau Docker du projet ; cette origine est ajoutée à `EXECUTOR_URL_ALLOW_HTTP_ORIGINS`. L'application MCP `Browse` a été importée via `apps.importCustom`. Aucun agent n'a de configuration MCP locale pour browse : les outils sont `tools.browse.status`, `tools.browse.tabs` et `tools.browse.execute`.
+Le service Compose `browse` regroupe le relay browse 0.4.0, le serveur MCP stdio `browse mcp --tools execute` et `supergateway@4.1.0` dans un seul conteneur, sur le même modèle que Hugeicons. Executor l'atteint par `http://browse:8000/mcp` sur le réseau Docker du projet ; cette origine est ajoutée à `EXECUTOR_URL_ALLOW_HTTP_ORIGINS`. L'application MCP `Browse` a été importée via `apps.importCustom`. Aucun agent n'a de configuration MCP locale pour browse : les outils sont `tools.browse.status`, `tools.browse.tabs` et `tools.browse.execute`. Le choix `--tools execute` est explicite car le défaut de 0.4.0 dépend de l'environnement détecté.
 
 Le pont fonctionne sans session persistante. Le relay écoute sur `0.0.0.0:19988` dans le conteneur (`browse set hostname 0.0.0.0`) et le port est publié sur `127.0.0.1:19988` de l’hôte. `OPENCODE_BROWSER_PORT` évite les ports de repli. Les répertoires XDG sont des volumes nommés qui conservent la configuration et les appairages. La cible Docker `browse` utilise le workspace Browse et installe le binaire Browse vérifié dans une étape distincte.
 
 Appairage : installer l'extension Chrome une fois par profil, puis exécuter `docker compose exec browse browse pair`, saisir `localhost:19988` comme adresse du relay et le code affiché dans les options de l'extension. `browse pair --list` et `browse pair --revoke <cible>` gèrent les profils. browse ne chiffre pas cette liaison : rester sur localhost ou Tailscale. Si le binaire hôte `~/.local/bin/browse` est encore installé, l'arrêter avant de démarrer le conteneur pour libérer le port 19988.
 
-Vérification réalisée le 29 novembre 2026 : conteneur `healthy`, `/health` répond 200 via le réseau Compose, `apps.importCustom` a créé l'application. `tools.browse.status` appelé depuis Executor confirme `connected: true`, un navigateur appairé en version 0.1.5 avec un protocole compatible, et `tools.browse.tabs` répond sans onglet ouvert.
+Vérification réalisée le 29 novembre 2026 : conteneur `healthy`, `/health` répond 200 via le réseau Compose, `apps.importCustom` a créé l'application. `tools.browse.status` appelé depuis Executor confirme `connected: true`, un navigateur appairé en version 0.1.5 avec un protocole compatible, et `tools.browse.tabs` répond sans onglet ouvert. La version courante est documentée dans la mise à jour du 18 décembre ci-dessous.
+
+## Mise à jour de Browse vers 0.4.0 (18 décembre 2026)
+
+Le relay est passé de `0.1.5` à `0.4.0`. C'est la dernière version stable qui respecte le `--min-release-age=7` du Dockerfile : sa publication npm date du 9 décembre 2026, tandis que `0.5.0` et `0.5.1` datent du 17 décembre et restent exclues jusqu'au 24 décembre environ. Le paquet binaire a été téléchargé et son empreinte SHA-512 comparée à celle du registre avant le build. Les changements apportés au binaire sont : `BROWSE_VERSION=0.4.0`, les deux empreintes `dxSZSioI…I8Q==` (amd64 baseline) et `qhbjVTLo…RkMjw==` (arm64) dans le Dockerfile, le tag `executor-local-browse:0.4.0` dans Compose, et `browse mcp --tools execute` pour figer le jeu d'outils.
+
+Le conteneur a été arrêté avant la copie à froid des trois volumes XDG (`config`, `data`, `state`) dans `/home/abdwhb/backups/browse-before-0.4.0-20261218T181839Z`, avec l'ancien Compose, l'ancien Dockerfile, l'ancien README et les empreintes des 11 fichiers. La copie a été comparée à une seconde copie du conteneur arrêté. Une restauration complète n'a pas été testée. Pour revenir en arrière, restaurer ces fichiers dans des volumes distincts, revenir aux anciens pins, reconstruire l'image `0.1.5` et recréer le service ; les données d'Executor ne sont pas concernées.
+
+Après le build et la recréation, le conteneur est `healthy`. `tools.browse.status` depuis Executor confirme `relay.version: 0.4.0`, `extension.version: 0.4.0`, `connected: true`, `protocolVersion: 3` et `protocolCompatible: true`. `tools.browse.tabs` répond sans onglet ouvert et `tools.browse.execute` avec `return 2 + 2` retourne `4`. Le journal affiche un code de pairage au démarrage, mais l'extension s'est reconnectée automatiquement : ne pas appairer à nouveau sauf besoin. L'extension n'a pas été mise à jour ; `autoUpdate.effective` reste `off` et la version disponible la plus récente reste `0.5.1`.
 
 ## Mise à jour du 29 novembre 2026
 
 Executor est passé de `2.0.0-beta.24` à `2.0.0-beta.79`, image figée par `sha256:a985a591b8e29997a23b37136bcafa12b36ce3ebee5a012778e7e727864d19eb`. Avant la mise à jour, le volume complet a été sauvegardé à froid dans un répertoire de sauvegarde privé, avec le Compose précédent et un contrôle SHA-256. Le contenu de l’archive a été relu ; une restauration complète n’a pas été testée. Pour revenir en arrière, restaurer cette sauvegarde dans un volume distinct avec l’ancien Compose ; ne pas lancer l’ancienne image sur la base migrée.
 
 Après la mise à jour, le conteneur était en état `healthy`, `/health` répondait et un appel Linear en lecture a réussi. Vérifie les connexions OAuth de ton instance avant de reprendre les appels qui en dépendent.
+
+## Mise à jour du 18 décembre 2026
+
+Executor est passé de `2.0.0-beta.79` à `2.0.0-beta.94`, image figée sur `sha256:65331ddb213b3fffd837bbdff9ccd079bcef4c8176819f12656ab76bd0638b7e`. L'empreinte a été relevée dans l'en-tête `docker-content-digest` de GHCR pour le tag cible, en accès anonyme, et la publication correspondante est `executor@2.0.0-beta.94` du 17 décembre 2026. Le conteneur a été arrêté avant la copie à froid du volume dans `/home/abdwhb/backups/executor-before-beta.94-20261218T172558Z`. Ce dossier privé contient les 369 fichiers de `/app/data`, les empreintes SHA-256, l'ancien Compose, l'ancien README et un manifeste de restauration. Les deux clés y sont présentes en mode `0600` et les empreintes de la copie ont été comparées à une seconde copie du conteneur arrêté. Une restauration complète n'a pas été testée.
+
+Le pull avec les identifiants GHCR configurés a renvoyé HTTP 403 ; le téléchargement a réussi avec une configuration Docker temporaire sans identifiants, comme lors de l'installation initiale. Ces identifiants n'ont pas été modifiés. Seule la référence d'image du service Executor a changé dans Compose ; les services browse, hugeicons et youtube-transcript n'ont pas été recréés.
+
+Après la mise à jour, le conteneur est `running`, le journal indique `Executor is ready at http://localhost:4400`, `/health` retourne `{"status":"ok"}` et une initialisation MCP anonyme reçoit toujours HTTP 401. Les clés et `install-id` sont présents dans le nouveau conteneur.
+
+Vérification complémentaire du 18 décembre 2026 via l'endpoint MCP authentifié : `tools.executor.framework.release` retourne `0.0.1-beta.155` (contre `0.0.1-beta.148` avant la mise à jour). Des appels réels en lecture ont réussi : `tools.browse.status` (relay 0.1.5, extension 0.4.0 appairée, protocole compatible), `tools.hugeicons.search_icons` avec `home`, `tools["linear-mcp"].list_teams` sur le compte Ownertek et `tools["cloudflare-api"].zones_list`. La découverte des outils couvre 21 apps ; deux sont indisponibles pour cause OAuth : Openrouter MCP (`OAuthReconnectRequired` : deux comptes en état `reconnect`, dernier contrôle sain le 29 novembre 2026) et Posthog MCP (`OAuthRenewalFailed` : le service rejette le client OAuth renouvelé avec `invalid_client`, compte conservé en état `saved`, dernier contrôle sain le 9 novembre 2026). Le basculement précis de ces deux connexions n'a pas pu être daté ; les éléments observés ne l'attribuent pas au redémarrage. Une intervention reste nécessaire dans l'onglet Accounts de chaque app avant de réutiliser ces outils.
+
+Pour revenir en arrière, utiliser le manifeste et l'ancien Compose du dossier de sauvegarde avec un volume distinct, sans lancer l'ancienne image sur la base déjà migrée.
 
 ## Accès privé via Tailscale
 
