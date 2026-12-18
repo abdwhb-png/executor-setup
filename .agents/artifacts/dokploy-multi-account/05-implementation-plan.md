@@ -53,7 +53,7 @@ dokploy/
 - `health` : `GET <origin>/api/project.all` avec `account.headers()` et `Accept: application/json` ; échec 401 classé `unauthorized`, autres échecs `unavailable`.
 - `openapi.ts` : `source: { document }`, `allowedOrigin` = origine du compte, `baseUrl` = `<origine>/api`, `securitySchemes: { "x-api-key": { type: "apiKey", in: "header", name: "x-api-key" } }`, `methods: { apiKey: [{ scheme: "x-api-key", field: "apiKey", part: "value", prefix: "" }] }`, `oauth: []`. Ne déclarer que le schéma réellement utilisé par les opérations.
 - `index.ts` : `user.accounts.dokploy = dokploy.many()`, `user?.accounts.dokploy ?? []`, `withApprovals(..., tool => tool.kind === "mutation" ? always() : undefined)` à l'intérieur du callback `accountRouter`, puis `router(await accountRouter(...), { title, description })`.
-- Aucun `icon.ts` au départ : les icônes ne sont pas nécessaires au fonctionnement et leur ajout peut être décidé après coup.
+- `icon.ts` ajouté après la première vérification, à la demande de l'utilisateur : deux icônes générées depuis les SVG officiels `apps/dokploy/public/icon-dark.svg` et `icon-light.svg` du dépôt `Dokploy/dokploy` (branche `canary`), encodées en data URL avec thèmes clair et sombre, comme dans l'app `tailscale`. La première attribution des thèmes était inversée (icône noire en thème sombre), illisible ; elle a été corrigée. La version active finale est `dpl_baf7e758-aa1c-47c5-81b1-73fc93fad30e`, avec icône blanche pour `theme: "dark"` et icône noire pour `theme: "light"`. Aucun redéploiement n'a nécessité de reconnexion de compte.
 
 ## Donnée à fournir avant la connexion d'un compte
 
@@ -73,7 +73,7 @@ Cette liste n'est **pas nécessaire pour écrire le code** : on peut partir d'un
 
 4. **Déployer** avec `tools.executor.appManagement.deploy` sur cet ID, avec le jeu complet de fichiers. Porte de validation : déploiement actif sans erreur de compilation, version immuable créée.
 
-5. **Vérifier la découverte avant tout compte.** Appeler `tools.executor.search({ namespace: "dokploy" })` et confirmer que les outils générés apparaissent, que l'outil correspondant à `GET /project.all` est présent, que l'entrée accepte `accountId`, et que les outils de mutation portent une indication d'approbation. Sans compte lié, un appel doit échouer avec une erreur « aucun compte » : c'est le comportement attendu, pas un défaut.
+5. **Vérifier la découverte après connexion d'un compte, pas avant.** Le contrat documenté de `accountRouter` est qu'une sélection vide n'expose aucune opération : `tools.executor.search({ namespace: "dokploy" })` renvoie donc zéro outil tant qu'aucun compte n'est lié. Ce n'est pas un défaut. La vérification réelle se fait après la connexion du premier compte : outils générés présents, outil de `GET /project.all` présent, entrée acceptant `accountId`, et mutations annotées comme nécessitant une approbation.
 
 6. **Falsification avant connexion.** Aucun compte n'étant encore lié, faire des mutations temporaires du code, déployer à chaque fois, observer l'échec attendu, puis restaurer : (a) retirer `account` des options du routeur → l'appel ne peut plus porter l'identifiant ; (b) remplacer `baseUrl` par une autre origine non autorisée → l'opération est écartée par `allowedOrigin` ; (c) retirer `request` du secret → la place `x-api-key` n'est plus autorisée. Ne pas multiplier les mutations qui cassent la même branche ; 3 suffisent. Restaurer le code final après chaque essai et confirmer que la découverte redevient verte.
 

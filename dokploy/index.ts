@@ -13,6 +13,7 @@ import {
 } from "apps";
 import { always } from "apps/operations/approval";
 import { liveOpenapiRouter } from "apps/openapi";
+import { icons } from "./icon.js";
 import { dokployOptions, instanceOrigin } from "./openapi.js";
 
 const dokploy = defineProvider({
@@ -55,7 +56,7 @@ const dokploy = defineProvider({
 });
 
 export default defineApp(
-  { user: { accounts: { dokploy: dokploy.many() } } },
+  { user: { accounts: { dokploy: dokploy.many() } }, icons },
   async ({ user, cache, fetch, signal }) => ({
     tools: router(
       await accountRouter(
@@ -77,6 +78,7 @@ export default defineApp(
         title: "Dokploy",
         description:
           "Gérer les projets, applications, bases de données, déploiements, domaines et paramètres serveur Dokploy via l'API REST.",
+        icons,
       },
     ),
   }),

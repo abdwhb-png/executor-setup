@@ -17,6 +17,10 @@ La clé est placée dans l'en-tête `x-api-key`. Le fournisseur n'autorise son e
 
 Le contrôle de santé appelle `GET /project.all` avec la clé du compte. Un utilisateur Dokploy doit avoir l'autorisation de générer des clés API ; l'administrateur peut la lui accorder.
 
+## Icônes
+
+`icon.ts` contient deux icônes générées depuis les SVG officiels du dépôt Dokploy (`apps/dokploy/public/icon-dark.svg` et `icon-light.svg`, branche `canary`), avec les thèmes clair et sombre.
+
 ## Limites
 
 - Le document est épinglé : une évolution de l'API Dokploy nécessite de télécharger une nouvelle copie, de revérifier son empreinte et de redéployer l'app.

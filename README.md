@@ -120,6 +120,14 @@ Vérification complémentaire du 18 décembre 2026 via l'endpoint MCP authentifi
 
 Pour revenir en arrière, utiliser le manifeste et l'ancien Compose du dossier de sauvegarde avec un volume distinct, sans lancer l'ancienne image sur la base déjà migrée.
 
+## Dokploy (app Executor)
+
+Une app unique `dokploy` expose l'API REST de Dokploy dans Executor, sans service Compose, binaire hôte ou `npx`. Source locale dans `dokploy/`, spec OpenAPI épinglée par `sha256:6f6d5b191802c3803ca80b578ee7864c5b43b814a8b7dba6dfae26bd1de2a7b9`, framework `apps@0.0.1-beta.155`. Le fournisseur n'envoie la clé `x-api-key` qu'aux hôtes `*.yourdevlab.tech` (un niveau de sous-domaine) ; `baseUrl` est saisi par compte et `allowedOrigin` en est dérivé.
+
+App créée le 18 décembre 2026 : `app_a496c20f-ee3a-4cd9-adac-9bb10db1bd51`, version active `dpl_baf7e758-aa1c-47c5-81b1-73fc93fad30e` (plusieurs versions intermédiaires ont servi à ajouter puis corriger les icônes officielles Dokploy, issues de `apps/dokploy/public/icon-dark.svg` et `icon-light.svg` du dépôt `Dokploy/dokploy` : icône blanche pour le thème sombre, icône noire pour le thème clair). Les redéploiements n'ont nécessité aucune reconnexion de compte. Compte connecté le 18 décembre 2026 (`acc_a2644439-56e1-4597-9521-b55d16faa26f`, libellé `Falla-Cash-livraison`) : état `saved`, contrôle de santé `healthy` exécuté automatiquement après l'enregistrement, trois secondes après la création du compte. Ce contrôle remplace le bouton Validate pré-enregistrement : le `health` du fournisseur s'exécute sur un compte enregistré, car le secret n'existe comme handle qu'à ce moment.
+
+Vérifications réellement exécutées : `tools.executor.search({ namespace: "dokploy" })` retourne 604 outils dont `tools.dokploy.project.projectAll`, tous avec `accountId` ; l'appel réel de `projectAll` avec ce compte retourne un projet (`FallaCash`). Le détail du design, les étapes et les critères d'acceptation sont dans `.agents/artifacts/dokploy-multi-account/05-implementation-plan.md`. Les mutations n'ont pas été exécutées ; leur approbation n'a pas été vérifiée en conditions réelles. Si une instance est plus profonde que `*.yourdevlab.tech`, modifier `hosts` et reconnecter le compte concerné.
+
 ## Accès privé via Tailscale
 
 Conserve `BETTER_AUTH_URL=http://localhost:4400` pour les clients locaux. Si Tailscale Serve tourne sur le même hôte, associe le chemin `/executor` à Executor sur un port HTTPS dédié. L’exemple utilise le port `4443`.
