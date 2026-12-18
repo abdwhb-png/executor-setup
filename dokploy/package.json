@@ -1,0 +1,12 @@
+{
+  "name": "@executor.sh/dokploy",
+  "description": "Gérer les projets, applications, bases de données, déploiements, domaines et paramètres serveur Dokploy via l'API REST.",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "apps": "0.0.1-beta.155"
+  },
+  "executor": {
+    "title": "Dokploy"
+  }
+}
