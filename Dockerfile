@@ -31,11 +31,11 @@ RUN test -n "$MCP_WORKSPACE" \
 FROM guarded-npm AS browse-binary
 
 # Use the baseline amd64 binary so an image built on an AVX2 host also runs on older CPUs.
-ARG BROWSE_VERSION=0.4.0
+ARG BROWSE_VERSION=0.5.2
 RUN set -eu; \
     case "$TARGETARCH" in \
-      amd64) target=linux-x64-baseline; integrity='dxSZSioIZEIrWPgGBeUz8V0KSukn97gyaroNIpq5xkd0RE/eZe2K1+BxjgRsyhlmebS9HpuIjhATo6VNgb3I8Q==' ;; \
-      arm64) target=linux-arm64; integrity='qhbjVTLoEmpHS5K77HuFbQVDJrMuPLjmALlLg16l146KjtHMN6j9GK5nyTKfLSRJm0SaU3VCTxyy1FOZYrkMjw==' ;; \
+      amd64) target=linux-x64-baseline; integrity='UxzgTECmPJIpSOau6NwBIduBnFnTyX1GUwGUdpWStxP7TFK3JiH9FppY9aS8Tfihb8LX5tj/I6ZLNKZaJdINSg==' ;; \
+      arm64) target=linux-arm64; integrity='l6clvPZtmsOO49CYhxhPP4+TOKWlJHC9AwWbafdItrMC47TFCvdQ0KgK+yH+U/pd7DCzuFSVwiaof/r01miozQ==' ;; \
     esac; \
     sfw npm pack "@opencode/browse-$target@$BROWSE_VERSION" --ignore-scripts --min-release-age=7 --allow-git=none --pack-destination /tmp --cache /tmp/npm-cache; \
     archive="/tmp/opencode-browse-$target-$BROWSE_VERSION.tgz"; \

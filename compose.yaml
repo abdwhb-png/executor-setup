@@ -92,7 +92,7 @@ services:
       target: browse
       args:
         MCP_WORKSPACE: browse
-    image: executor-local-browse:0.4.0
+    image: executor-local-browse:0.5.2
     restart: unless-stopped
     init: true
     user: "1001:1001"
