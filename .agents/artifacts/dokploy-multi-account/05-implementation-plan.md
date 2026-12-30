@@ -85,7 +85,7 @@ Cette liste n'est **pas nécessaire pour écrire le code** : on peut partir d'un
 
 10. **Mutation sans effet réel.** Ne pas exécuter une mutation destructive. Vérifier l'approbation via la description de l'outil/métadonnées de découverte ; si une démonstration est nécessaire, utiliser une opération sans effet sur l'instance et avec l'accord explicite de l'utilisateur.
 
-11. **Documentation.** Ajouter une section `Dokploy` dans `README.md` : fichiers et hash de la spec, version du framework, ID de l'app, domaines autorisés, résultats des vérifications réellement exécutées, et procédure de retour arrière (redéployer les fichiers de la version précédente via `appManagement.deploy` ; aucun volume ni conteneur n'est concerné).
+11. **Documentation.** La fiche de l'app est `dokploy/README.md` : origine et hash de la spec, version du framework, ID de l'app, domaines autorisés, résultats des vérifications réellement exécutées, et procédure de retour arrière (redéployer les fichiers de la version précédente via `appManagement.deploy` ; aucun volume ni conteneur n'est concerné). Le `README.md` racine ne contient qu'une ligne de table avec un lien vers cette fiche ; les comptes rendus datés vont dans `docs/updates/`.
 
 ## Vérification et critères d'acceptation
 

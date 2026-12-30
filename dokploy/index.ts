@@ -18,7 +18,7 @@ import { dokployOptions, instanceOrigin } from "./openapi.js";
 
 const dokploy = defineProvider({
   name: "Dokploy",
-  hosts: ["*.yourdevlab.tech"],
+  hosts: ["*.yourdevlab.tech", "dkadmin.wmessenger.tech"],
   auth: {
     apiKey: secrets({
       label: "Clé API Dokploy",
